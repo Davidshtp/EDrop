@@ -1,3 +1,8 @@
 name = "edrop"
 compatibility_date = "2026-11-26"
 pages_build_output_dir = "out"
+
+[vars]
+NEXT_PUBLIC_SUPABASE_URL = "https://vkdwgwxkhwbbwivjfklo.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_NAYGYUVz4MOmHTLKrsFW7Q_a_asl2Ic"
+NEXT_PUBLIC_SITE_URL = "https://edrop.pages.dev"

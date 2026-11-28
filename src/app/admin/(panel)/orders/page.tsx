@@ -239,6 +239,7 @@ function OrdersContent() {
                       <p className="truncate text-xs text-ink/70">
                         {order.product_name_snapshot}
                       </p>
+                      {order.product_variant_name_snapshot && <p className="mt-1 text-xs font-medium">{order.product_variant_name_snapshot}</p>}
                     </td>
                     <td className="px-4 py-3 text-xs font-semibold">
                       {formatCOP(order.total_cop)}

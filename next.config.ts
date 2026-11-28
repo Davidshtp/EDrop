@@ -8,7 +8,9 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     rules: {
-      "*.css": {
+      // Only the Tailwind entry point needs this loader. Rewriting *.module.css
+      // as *.css removes CSS Module exports and leaves className undefined.
+      "globals.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

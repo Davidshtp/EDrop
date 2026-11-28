@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "typecheck:functions": "tsc -p functions/tsconfig.json",
+    "test:variants": "node --test scripts/tests/product-variants.test.cjs",
     "landings:manifest": "node scripts/generate-landings-manifest.mjs",
     "preview:pages": "wrangler pages dev out",
     "deploy:pages": "wrangler pages deploy out"

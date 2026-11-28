@@ -1,4 +1,13 @@
 import type { AuthUser, Env } from "./types";
+import type { ProductVariant } from "../../src/lib/types";
+
+interface LandingProduct {
+  id: string;
+  name: string;
+  price_cop: number;
+  status: string;
+  variants?: ProductVariant[];
+}
 
 function baseUrl(env: Env): string {
   return env.SUPABASE_URL.replace(/\/$/, "");
@@ -57,17 +66,12 @@ export async function getPublishedLanding(
   options: { requireActiveProduct?: boolean } = {},
 ): Promise<{
   id: string;
-  product: {
-    id: string;
-    name: string;
-    price_cop: number;
-    status: string;
-  };
+  product: LandingProduct;
 } | null> {
   const requireActive = options.requireActiveProduct ?? true;
   const select = requireActive
-    ? "id,product:products!inner(id,name,price_cop,status)"
-    : "id,product:products(id,name,price_cop,status)";
+    ? "id,product:products!inner(id,name,price_cop,status,variants)"
+    : "id,product:products(id,name,price_cop,status,variants)";
   const filter = requireActive ? "&product.status=eq.active" : "";
 
   const response = await supabaseRest(
@@ -79,9 +83,7 @@ export async function getPublishedLanding(
 
   const rows = (await response.json()) as {
     id: string;
-    product:
-      | { id: string; name: string; price_cop: number; status: string }
-      | { id: string; name: string; price_cop: number; status: string }[];
+    product: LandingProduct | LandingProduct[];
   }[];
 
   const row = rows[0];

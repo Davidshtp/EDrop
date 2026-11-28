@@ -1,4 +1,4 @@
-import type { Landing, Product } from "@/lib/types";
+import type { Landing, Product, ProductVariant } from "@/lib/types";
 
 export interface ProductHandoff {
   schemaVersion: "1.0";
@@ -12,6 +12,7 @@ export interface ProductHandoff {
     compareAtPriceCop: number | null;
     images: { url: string; alt: string; publicId?: string }[];
     videos: { url: string; alt: string; publicId?: string }[];
+    variants: ProductVariant[];
   };
   landing: {
     slug: string;
@@ -38,6 +39,7 @@ export function buildProductHandoff(
       description: product.description,
       priceCop: product.price_cop,
       compareAtPriceCop: product.compare_at_price_cop,
+      variants: product.variants ?? [],
       images: product.images.map((image) => ({
         url: image.url,
         alt: image.alt,
@@ -62,6 +64,7 @@ export function buildProductHandoff(
       "department",
       "address",
       "complement",
+      ...((product.variants ?? []).length > 0 ? ["variantId"] : []),
     ],
     contract: "docs/LANDING_SPEC.md",
   };

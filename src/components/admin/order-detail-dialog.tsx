@@ -78,7 +78,7 @@ Confirmamos tu pedido con estos datos:
 • Celular: ${order.customer_phone}
 • Dirección: ${address}
 • Ciudad: ${order.customer_city}, ${order.customer_department}
-• Producto: ${order.product_name_snapshot}
+• Producto: ${order.product_name_snapshot}${order.product_variant_name_snapshot ? `\n• Variante: ${order.product_variant_name_snapshot}` : ""}
 • Cantidad: ${order.quantity} unidad(es)
 • Total: ${total}
 • Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir)
@@ -168,6 +168,9 @@ Confirmamos tu pedido con estos datos:
                 </span>
                 <div>
                   <p className="text-sm font-medium">{order.product_name_snapshot}</p>
+                  {order.product_variant_name_snapshot && (
+                    <p className="mt-1 text-sm font-semibold">Variante: {order.product_variant_name_snapshot}</p>
+                  )}
                   <p className="text-[11px] text-muted">
                     Cantidad: {order.quantity} · Pago contraentrega
                   </p>

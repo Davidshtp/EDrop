@@ -2,7 +2,7 @@
 
 ## EDrop (mapa rápido)
 
-Leer `docs/PLATFORM.md` antes de explorar. Resumen: Next.js 16 estático (`output: "export"`) + Tailwind 4 + Supabase (fuente única) + Cloudflare Pages/Functions + Edge Function `notify-order` (Resend + wa.me). Rutas: `/`→`/admin/login`, `/ejemplo` landing, `/admin/(panel)` dashboard/landings/orders/products/settings. Datos: `src/lib/types.ts`, `schemas.ts`, `api/*`; pedidos `POST /api/orders`; tracking `functions/api/track.ts`; Cloudinary en `functions/api/cloudinary-*`. Verificar con `npm run typecheck`, `npm run typecheck:functions`, `npm run build`.
+Leer `docs/PLATFORM.md` antes de explorar. Resumen: Next.js 16 estático (`output: "export"`) + Tailwind 4 + Supabase (fuente única) + Cloudflare Pages/Functions + Edge Function `notify-order` (Resend + wa.me). Rutas: `/`→`/admin/login`, `/jbl-xtreme-4` landing, `/admin/(panel)` dashboard/landings/orders/products/settings. Datos: `src/lib/types.ts`, `schemas.ts`, `api/*`; pedidos `POST /api/orders`; tracking `functions/api/track.ts`; Cloudinary en `functions/api/cloudinary-*`. Verificar con `npm run typecheck`, `npm run typecheck:functions`, `npm run build`.
 
 <!-- END:edrop-map -->
 

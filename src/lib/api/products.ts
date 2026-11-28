@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase/client";
-import type { ProductInput } from "@/lib/schemas";
+import { productSchema, type ProductInput } from "@/lib/schemas";
 import type { Product } from "@/lib/types";
 
 export async function listProducts(): Promise<Product[]> {
@@ -26,7 +26,7 @@ export async function getProduct(id: string): Promise<Product | null> {
 export async function createProduct(input: ProductInput): Promise<Product> {
   const { data, error } = await getSupabase()
     .from("products")
-    .insert(input)
+    .insert(productSchema.parse(input))
     .select("*")
     .single();
 
@@ -40,7 +40,7 @@ export async function updateProduct(
 ): Promise<Product> {
   const { data, error } = await getSupabase()
     .from("products")
-    .update(input)
+    .update(productSchema.parse(input))
     .eq("id", id)
     .select("*")
     .single();

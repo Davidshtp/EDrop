@@ -1,4 +1,5 @@
 import { createOrderSchema } from "../../src/lib/schemas";
+import { resolveOrderVariant } from "../../src/lib/variants";
 import {
   deviceFromUserAgent,
   jsonResponse,
@@ -67,12 +68,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       );
     }
 
+    const selection = resolveOrderVariant(landing.product.variants, values.variantId);
+    if (!selection.ok) {
+      return jsonResponse({ error: selection.error, field: "variantId" }, 400);
+    }
+
     const quantity = values.quantity ?? 1;
     const total = landing.product.price_cop * quantity;
 
     const orderResponse = await supabaseRest(
       env,
-      "orders?select=id,order_number",
+      "orders?select=id,order_number,product_variant_name_snapshot",
       {
         method: "POST",
         headers: { Prefer: "return=representation" },
@@ -88,6 +94,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           customer_complement: values.complement?.trim() || null,
           product_name_snapshot: landing.product.name,
           product_price_snapshot: landing.product.price_cop,
+          product_variant_id: selection.variant?.id ?? null,
+          product_variant_name_snapshot: selection.variant?.name ?? null,
           quantity,
           total_cop: total,
           status: "pending",
@@ -96,7 +104,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     );
 
     if (!orderResponse.ok) {
-      console.error("order insert failed", await orderResponse.text());
+      const detail = await orderResponse.json().catch(() => null) as { code?: string; message?: string } | null;
+      console.error("order insert failed", detail);
+      if (detail?.code === "23514" && detail.message?.startsWith("VARIANT_")) {
+        return jsonResponse({ error: "Las variantes cambiaron. Recarga la página y selecciona una disponible.", field: "variantId" }, 409);
+      }
       return jsonResponse(
         { error: "No pudimos registrar el pedido. Intenta de nuevo." },
         500,
@@ -106,6 +118,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const inserted = (await orderResponse.json()) as {
       id: string;
       order_number: string;
+      product_variant_name_snapshot: string | null;
     }[];
     const order = inserted[0];
 
@@ -150,7 +163,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       console.error("form_submit event failed", await eventResponse.text());
     }
 
-    return jsonResponse({ orderNumber: order.order_number }, 201);
+    return jsonResponse({ orderNumber: order.order_number, variantName: order.product_variant_name_snapshot }, 201);
   } catch (error) {
     console.error("order error", error);
     return jsonResponse(

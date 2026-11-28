@@ -4,10 +4,22 @@ Orden recomendado: Supabase → Cloudinary → Resend → Turnstile → Cloudfla
 
 ## 1. Supabase
 
+### Actualización: variantes de productos
+
+Para una instalación existente, ejecuta `supabase/migrations/20261128000003_product_variants.sql` en el SQL Editor de Supabase **antes de desplegar esta versión**. La migración es aditiva: conserva los productos y pedidos anteriores. Después vuelve a desplegar `notify-order` y Cloudflare Pages/Functions. No habilites variantes hasta que ambos despliegues estén actualizados.
+
+- En crear/editar producto, agrega opciones como `Negro`, `Talla M` o combinaciones `Negro / M`. Todas comparten el precio del producto; no se controla inventario por cantidad.
+- Desmarca una opción para agotarla. Si todas están agotadas, se bloquean los pedidos; sin filas, el producto no requiere selección.
+- La variante se valida en el formulario, la API y al insertar en PostgreSQL. Los pedidos guardan el nombre de la variante al comprar, aunque luego se cambie o elimine.
+- El detalle/listado del pedido, correo y enlaces de WhatsApp incluyen esa selección. Los pedidos antiguos no muestran una variante inventada.
+- El JSON de handoff incluye `product.variants` y `variantId` cuando corresponde. Las landings que usan `OrderForm` reciben el selector automáticamente.
+
+Verificación después del despliegue: crea un producto con dos variantes, pide cada una desde su landing y revisa el pedido y el correo. Agota una y confirma que no se puede pedir. Repite con un producto sin variantes.
+
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. Copia `Project URL`, `anon public key` y `service_role key` desde **Project Settings → API**.
-3. En **SQL Editor**, ejecuta en orden: `20261126000000_init.sql`, `20261127000000_add_product_videos.sql`, `20261128000000_cleanup_landing_events.sql`, `20261128000001_email_log_unique_sent.sql` y `20261128000002_dashboard_event_stats.sql`.
-4. Opcional para demo: ejecuta `supabase/seed.sql`. Crea el producto “Reloj Atlas Steel” y la landing `/ejemplo/` publicada.
+3. En **SQL Editor**, ejecuta en orden: `20261126000000_init.sql`, `20261127000000_add_product_videos.sql`, `20261128000000_cleanup_landing_events.sql`, `20261128000001_email_log_unique_sent.sql`, `20261128000002_dashboard_event_stats.sql` y `20261128000003_product_variants.sql`.
+4. Para instalaciones con datos de demostración anteriores, ejecuta `20261128000004_retire_demo.sql`. Retira esos registros; si tienen pedidos asociados, conserva su historial y los desactiva.
 5. En **Authentication → Providers → Email**, desactiva “Allow new users to sign up”. El panel es solo para el administrador.
 6. Crea el usuario administrador en **Authentication → Users → Add user** (email + contraseña).
 7. Autoriza el usuario en la allowlist:
@@ -112,7 +124,7 @@ Agrega el dominio en **Pages → Custom domains**. Actualiza `NEXT_PUBLIC_SITE_U
 ## 7. Verificación posterior al despliegue
 
 - `/admin/login/` permite entrar solo al usuario de `admin_users`.
-- `/ejemplo/` carga producto, imágenes y formulario.
+- `/jbl-xtreme-4/` carga producto, imágenes y formulario cuando la landing está publicada.
 - Un pedido de prueba aparece en `/admin/orders`, llega el correo y queda registro en `email_log`.
 - Despublicar la landing y recargar: debe responder 404 tras la caché.
 - Revisar en Supabase que `landing_events` recibe `page_view`, `form_start` y `form_submit`.

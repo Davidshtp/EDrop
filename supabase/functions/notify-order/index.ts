@@ -13,6 +13,7 @@ interface OrderRecord {
   customer_complement: string | null;
   product_name_snapshot: string;
   product_price_snapshot: number;
+  product_variant_name_snapshot?: string | null;
   quantity: number;
   total_cop: number;
   created_at: string;
@@ -202,7 +203,7 @@ Confirmamos tu pedido con estos datos:
 • Celular: ${order.customer_phone}
 • Dirección: ${address}
 • Ciudad: ${cityLine}
-• Producto: ${order.product_name_snapshot}
+• Producto: ${order.product_name_snapshot}${order.product_variant_name_snapshot ? `\n• Variante: ${order.product_variant_name_snapshot}` : ""}
 • Cantidad: ${order.quantity} unidad(es)
 • Total: ${total}
 • Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir)
@@ -235,6 +236,7 @@ Confirmamos tu pedido con estos datos:
             order.product_name_snapshot,
           )}</p>
           <p style="margin:6px 0 0;font-size:13px;color:#6b6b6b;">Cantidad: ${order.quantity}</p>
+          ${order.product_variant_name_snapshot ? `<p style="margin:6px 0 0;font-size:13px;font-weight:700;color:#0a0a0a;">Variante: ${escapeHtml(order.product_variant_name_snapshot)}</p>` : ""}
           <p style="margin:4px 0 0;font-size:13px;color:#6b6b6b;">${unit} c/u</p>
         </td>
         <td valign="bottom" align="right" style="padding:0;font-family:Arial,Helvetica,sans-serif;">
@@ -345,6 +347,7 @@ function buildText(
   return [
     `${brand} · Nuevo pedido ${order.order_number}`,
     `Producto: ${order.product_name_snapshot}`,
+    ...(order.product_variant_name_snapshot ? [`Variante: ${order.product_variant_name_snapshot}`] : []),
     `Cantidad: ${order.quantity} unidad(es)`,
     `Cliente: ${order.customer_first_name} ${order.customer_last_name}`,
     `Celular: ${order.customer_phone}`,

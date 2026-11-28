@@ -16,7 +16,7 @@ Sistema de landings de contraentrega para vender **un producto por página**. In
 ```
 src/app/(public)/<slug>/   Landing pública (export estático por slug)
 src/app/admin/             Panel SPA protegido con Supabase Auth
-src/components/landing/    Vista de landing y formulario de pedido
+src/components/landing/    Formulario de pedido y selector de variantes compartidos
 src/components/admin/      Shell, editor de producto, pedidos, etc.
 src/lib/                   Tipos, schemas, API Supabase y utilidades
 functions/                 Pages Functions: /api/orders, /api/track, firma Cloudinary y middleware
@@ -35,8 +35,8 @@ npm install
 ```
 
 1. Copia las variables de `docs/ENV_VARS.md` a `.env.local` (frontend) y a `.dev.vars` (Pages Functions).
-2. Crea el proyecto en Supabase y ejecuta `supabase/migrations/20261126000000_init.sql`, `20261127000000_add_product_videos.sql`, `20261128000000_cleanup_landing_events.sql`, `20261128000001_email_log_unique_sent.sql` y `20261128000002_dashboard_event_stats.sql` en el SQL Editor.
-3. Opcional: ejecuta `supabase/seed.sql` para tener el producto y la landing `/ejemplo/`.
+2. Crea el proyecto en Supabase y ejecuta los archivos de `supabase/migrations/` en orden de nombre en el SQL Editor.
+3. Crea tus productos desde el panel y vincula las landings implementadas según `docs/LANDING_SPEC.md`.
 4. Crea tu usuario en Supabase Auth y agrégalo a `admin_users` (ver `docs/DEPLOYMENT.md`).
 5. Configura Cloudinary, Resend y Turnstile según `docs/DEPLOYMENT.md`.
 

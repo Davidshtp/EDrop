@@ -4,10 +4,10 @@ Stack: Next.js 16.4.6 (App Router, `output: "export"`), React 19, Tailwind 4, Zo
 
 ## Estructura
 - `src/app/page.tsx` → redirige a `/admin/login`.
-- `src/app/(public)/ejemplo/` → landing pública estática (`dynamicParams=false`).
+- `src/app/(public)/jbl-xtreme-4/` → landing pública estática del parlante.
 - `src/app/admin/login/` → login Supabase Auth.
 - `src/app/admin/(panel)/` → dashboard, landings, orders, products (new/edit), settings.
-- `src/components/landing/` → `landing-view.tsx` (renderer), `order-form.tsx`, `turnstile.tsx`.
+- `src/components/landing/` → `order-form.tsx`, estilos del formulario y selector de variantes, `turnstile.tsx`.
 - `src/components/admin/` → shell, guard, auth-provider, dashboard-chart, funnel-card, landing-metrics, order-detail-dialog, product-editor, stat-card, status-badge.
 - `src/components/ui/` → primitivos Radix + CVA.
 - `src/lib/` → `types.ts`, `schemas.ts` (Zod), `constants.ts`, `utils.ts` (`formatCOP`, `formatDateTime`), `tracking.ts`, `product-json.ts`, `cloudinary.ts`, `municipalities.{ts,json}` (DANE 1122), `api/*` (dashboard, landings, orders, products, settings, errors), `supabase/client.ts`.
@@ -21,6 +21,7 @@ Stack: Next.js 16.4.6 (App Router, `output: "export"`), React 19, Tailwind 4, Zo
 - Pedido: `OrderForm` → `POST /api/orders` (Zod + Turnstile + honeypot) → Supabase `orders` (snapshot producto/precio) → webhook → `notify-order` (Resend, email ticket con foto, botón wa.me).
 - Tracking: `page_view`/`form_start` cliente, `form_submit` servidor; `getDashboardData(days)` usa RPC `dashboard_event_stats` (fallback a eventos) y agrega por día calendario local y sesiones únicas. Limpieza: `cleanup_landing_events(90)`.
 - Productos: editor con Cloudinary (firma en Function, borrado diferido), `videos[]`.
+- Variantes: `products.variants[]` (`id`, `name`, `available`), mismo precio del producto; selector en `OrderForm`, validación API + trigger de PostgreSQL, snapshot en pedidos/correos/WhatsApp. Migración `20261128000003_product_variants.sql` antes del despliegue; volver a desplegar `notify-order`.
 - Landings: `src/app/(public)/<slug>/page.tsx` + `layout.tsx`, manifest generado, contrato en `docs/LANDING_SPEC.md`.
 
 ## Convenciones y límites

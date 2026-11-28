@@ -1,5 +1,11 @@
 export type ProductStatus = "draft" | "active" | "archived";
 
+export interface ProductVariant {
+  id: string;
+  name: string;
+  available: boolean;
+}
+
 export interface ProductImage {
   url: string;
   alt: string;
@@ -21,6 +27,7 @@ export interface Product {
   compare_at_price_cop: number | null;
   images: ProductImage[];
   videos?: ProductVideo[];
+  variants?: ProductVariant[];
   status: ProductStatus;
   created_at: string;
   updated_at: string;
@@ -63,6 +70,8 @@ export interface Order {
   customer_complement: string | null;
   product_name_snapshot: string;
   product_price_snapshot: number;
+  product_variant_id?: string | null;
+  product_variant_name_snapshot?: string | null;
   quantity: number;
   total_cop: number;
   status: OrderStatus;

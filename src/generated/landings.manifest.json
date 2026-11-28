@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-28T06:03:02.764Z",
+  "generatedAt": "2026-11-28T22:23:34.045Z",
   "landings": [
     {
-      "slug": "ejemplo",
-      "configPath": "src/app/(public)/ejemplo/page.tsx"
+      "slug": "jbl-xtreme-4",
+      "configPath": "src/app/(public)/jbl-xtreme-4/page.tsx"
     }
   ]
 }

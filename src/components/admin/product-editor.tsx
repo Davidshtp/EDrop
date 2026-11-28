@@ -19,6 +19,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { ProductInfoSection, ProductLandingSection, ProductPreviewCard } from "@/components/admin/product-editor-sections";
+import { ProductVariantsSection } from "@/components/admin/product-variants-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,6 +65,7 @@ const EMPTY_VALUES: ProductInput = {
   compare_at_price_cop: null,
   images: [],
   videos: [],
+  variants: [],
   status: "draft",
 };
 
@@ -177,6 +179,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
           compare_at_price_cop: product.compare_at_price_cop,
           images: product.images,
           videos: product.videos ?? [],
+          variants: product.variants ?? [],
           status: product.status,
         });
         setLandingSlug(landing?.slug ?? product.slug);
@@ -422,6 +425,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-4">
           <ProductInfoSection form={form} description={description} />
+          <ProductVariantsSection form={form} />
 
           <section className="rounded-2xl border border-ink/10 bg-white p-5 shadow-soft sm:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">

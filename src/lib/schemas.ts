@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { COLOMBIA_DEPARTMENTS, SLUG_PATTERN, isReservedSlug } from "./constants";
+import { productVariantsSchema } from "./variants";
 
 const phoneSchema = z
   .string()
@@ -11,6 +12,7 @@ const phoneSchema = z
   });
 
 export const orderFormSchema = z.object({
+  variantId: z.union([z.string().uuid("Selecciona una variante válida."), z.literal("")]).optional(),
   firstName: z
     .string()
     .trim()
@@ -113,6 +115,7 @@ export const productSchema = z.object({
   videos: z
     .array(productVideoSchema)
     .max(4, "Máximo 4 videos."),
+  variants: productVariantsSchema,
   status: z.enum(["draft", "active", "archived"]),
 });
 

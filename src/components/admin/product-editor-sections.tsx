@@ -46,7 +46,7 @@ export function ProductInfoSection({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="slug">Slug del producto</Label>
-            <Input id="slug" placeholder="reloj-atlas" {...form.register("slug")} />
+            <Input id="slug" placeholder="mi-producto" {...form.register("slug")} />
             <FieldError message={form.formState.errors.slug?.message} />
             {!form.formState.errors.slug ? (
               <p className="mt-1 text-[10px] text-muted">
@@ -151,7 +151,7 @@ export function ProductLandingSection({
           <Label htmlFor="landingSlug">Slug de la landing</Label>
           <Input
             id="landingSlug"
-            placeholder="reloj-atlas"
+            placeholder="mi-producto"
             value={landingSlug}
             aria-invalid={landingSlugError ? true : undefined}
             onChange={(event) => onLandingSlugChange(event.target.value)}

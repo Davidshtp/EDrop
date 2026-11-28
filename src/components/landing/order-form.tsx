@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   Loader2,
   LockKeyhole,
@@ -29,6 +30,22 @@ import {
 } from "@/lib/tracking";
 import type { Product } from "@/lib/types";
 import { formatCOP } from "@/lib/utils";
+import { resolveOrderVariant } from "@/lib/variants";
+import variantStyles from "./variant-picker.module.css";
+import formStyles from "./order-form.module.css";
+
+// Decorative swatches for unambiguous color names; sizes and combinations keep text cards.
+const COLOR_SWATCHES: Record<string, string> = {
+  azul: "#2862bc", negro: "#222222", rojo: "#d93636", verde: "#397a50",
+  blanco: "#fafafa", gris: "#92959b", rosa: "#eaa3ba", rosado: "#eaa3ba",
+  morado: "#8053ac", violeta: "#8053ac", amarillo: "#f1ca42", naranja: "#ed7c35",
+  beige: "#d8c5a5", cafe: "#79533e", marron: "#79533e", plateado: "#bdc3cc", dorado: "#c5a34c",
+};
+
+function colorSwatch(name: string): string | undefined {
+  const key = name.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return Object.hasOwn(COLOR_SWATCHES, key) ? COLOR_SWATCHES[key] : undefined;
+}
 
 interface OrderFormProps {
   product: Product;
@@ -38,6 +55,7 @@ interface OrderFormProps {
 
 interface SuccessState {
   orderNumber: string;
+  variantName?: string | null;
 }
 
 const DEFAULT_VALUES: OrderFormInput = {
@@ -48,11 +66,17 @@ const DEFAULT_VALUES: OrderFormInput = {
   department: "Bogotá D.C.",
   address: "",
   complement: "",
+  variantId: "",
 };
 
 export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
+  const variants = product.variants ?? [];
+  const soldOut = variants.length > 0 && !variants.some(variant => variant.available);
   const form = useForm<OrderFormInput>({
-    resolver: zodResolver(orderFormSchema),
+    resolver: zodResolver(orderFormSchema.superRefine((values, context) => {
+      const selection = resolveOrderVariant(variants, values.variantId);
+      if (!selection.ok) context.addIssue({ code: "custom", path: ["variantId"], message: selection.error });
+    })),
     defaultValues: DEFAULT_VALUES,
   });
 
@@ -65,6 +89,9 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   const department = useWatch({ control: form.control, name: "department" });
+  const variantId = useWatch({ control: form.control, name: "variantId" });
+  const selectedVariant = variants.find(variant => variant.id === variantId && variant.available);
+  const colorVariants = variants.length > 0 && variants.every(variant => colorSwatch(variant.name));
   const municipalities = municipalitiesFor(department);
 
   function markStarted() {
@@ -102,16 +129,19 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
       });
 
       const payload = (await response.json().catch(() => null)) as
-        | { orderNumber?: string; error?: string }
+        | { orderNumber?: string; error?: string; field?: string; variantName?: string | null }
         | null;
 
       if (!response.ok || !payload?.orderNumber) {
+        if (payload?.field === "variantId") {
+          form.setError("variantId", { message: payload.error }, { shouldFocus: true });
+        }
         throw new Error(
           payload?.error ?? "No pudimos registrar tu pedido. Intenta de nuevo.",
         );
       }
 
-      setSuccess({ orderNumber: payload.orderNumber });
+      setSuccess({ orderNumber: payload.orderNumber, variantName: payload.variantName });
       form.reset(DEFAULT_VALUES);
       setTurnstileToken(null);
       setTurnstileKey((value) => value + 1);
@@ -133,6 +163,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
         <h3 className="mt-5 font-display text-2xl tracking-tight">
           Pedido recibido
         </h3>
+        {success.variantName && <p className="mt-3 text-sm font-semibold">Variante: {success.variantName}</p>}
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Tu número de pedido es{" "}
           <span className="font-mono font-semibold text-ink">
@@ -160,11 +191,11 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-lift">
+    <div className={`${formStyles.shell} overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-lift`}>
       <div className="border-b border-ink/10 bg-ink p-5 text-paper sm:p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-lime">
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-lime">
               Pago contraentrega
             </p>
             <h3 className="mt-1 font-display text-2xl tracking-tight">
@@ -172,10 +203,10 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
             </h3>
           </div>
           <div className="text-right">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-paper/45">
+            <p className="text-xs uppercase tracking-[0.12em] text-paper/65">
               Total
             </p>
-            <p className="text-lg font-semibold text-lime">
+            <p className="text-2xl font-bold tracking-tight text-lime">
               {formatCOP(product.price_cop)}
             </p>
           </div>
@@ -187,6 +218,38 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
         onFocusCapture={markStarted}
         className="space-y-4 p-5 sm:p-6"
       >
+        {variants.length > 0 && (
+          <fieldset className={variantStyles.picker} aria-describedby={`variant-help${form.formState.errors.variantId ? " variant-error" : ""}`}>
+            <legend className={variantStyles.legend}>{colorVariants ? "¿Cuál es tu color?" : "Elige el tuyo"}</legend>
+            <p id="variant-help" className={variantStyles.help}>
+              {soldOut ? "Todas las opciones están agotadas por ahora." : "Toca la opción que quieres recibir."}
+            </p>
+            <div className={`${variantStyles.options} ${colorVariants ? variantStyles.colors : ""}`}>
+              {variants.map(variant => (
+                <label key={variant.id} className={variantStyles.option}>
+                  <input type="radio" value={variant.id} disabled={!variant.available}
+                    aria-invalid={Boolean(form.formState.errors.variantId)}
+                    aria-describedby={form.formState.errors.variantId ? "variant-error" : undefined}
+                    {...form.register("variantId")} />
+                  <span className={`${variantStyles.card} ${colorVariants ? variantStyles.colorCard : ""}`}>
+                    {colorVariants && <span className={variantStyles.swatch} style={{ backgroundColor: colorSwatch(variant.name) }} aria-hidden="true" />}
+                    <span className={variantStyles.optionText}>
+                      <span className={variantStyles.name}>{variant.name}</span>
+                      {!variant.available && <span className={variantStyles.unavailable}>Agotada</span>}
+                    </span>
+                    <span className={variantStyles.indicator} aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className={variantStyles.selection} aria-live="polite" aria-atomic="true">
+              {selectedVariant ? <><Check size={16} aria-hidden="true" /><span>Elegiste <strong>{selectedVariant.name}</strong></span></> : "Selecciona tu favorita para continuar."}
+            </p>
+            {form.formState.errors.variantId?.message && (
+              <p id="variant-error" role="alert" className={variantStyles.error}>{form.formState.errors.variantId.message}</p>
+            )}
+          </fieldset>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="firstName">Nombre</Label>
@@ -314,7 +377,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
           variant="lime"
           size="lg"
           className="w-full"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || soldOut}
         >
           {form.formState.isSubmitting ? (
             <>
@@ -322,7 +385,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
             </>
           ) : (
             <>
-              {ctaLabel ?? "Pedir contraentrega"} · {formatCOP(product.price_cop)}
+              {soldOut ? "Sin variantes disponibles" : `${ctaLabel ?? "Pedir contraentrega"} · ${formatCOP(product.price_cop)}`}
               <ArrowRight className="size-4" />
             </>
           )}

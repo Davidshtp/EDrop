@@ -1,0 +1,11 @@
+.shell { font-family: Arial, Helvetica, sans-serif; }
+.shell form { padding: 24px; }
+.shell form > * + * { margin-top: 20px; }
+.shell label[data-slot="label"] { margin-bottom: 8px; font-family: inherit; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #44443e; }
+.shell :is(input:not([type="radio"]), select, textarea) { font-family: inherit; font-size: max(16px, 1rem); min-height: 52px; border-radius: 12px; border-color: #deded8; background-color: #fafaf8; box-shadow: none; }
+.shell :is(input, textarea)::placeholder { font-family: inherit; color: #85857e; opacity: 1; }
+.shell :is(input:not([type="radio"]), select, textarea):focus-visible { outline: 2px solid var(--color-lime-strong, #2f63d6); outline-offset: 2px; }
+.shell textarea { min-height: 84px; line-height: 1.5; }
+.shell button[type="submit"] { border-radius: 14px; min-height: 56px; height: auto; padding: 14px 18px; white-space: normal; font-size: 1rem; font-weight: 700; }
+.shell form > div:last-child { font-size: .75rem; line-height: 1.6; }
+@media (max-width: 380px) { .shell form { padding: 20px 16px; } }

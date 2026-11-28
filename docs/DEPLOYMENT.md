@@ -6,7 +6,7 @@ Orden recomendado: Supabase → Cloudinary → Resend → Turnstile → Cloudfla
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. Copia `Project URL`, `anon public key` y `service_role key` desde **Project Settings → API**.
-3. En **SQL Editor**, ejecuta el contenido de `supabase/migrations/20261126000000_init.sql`.
+3. En **SQL Editor**, ejecuta en orden: `20261126000000_init.sql`, `20261127000000_add_product_videos.sql`, `20261128000000_cleanup_landing_events.sql`, `20261128000001_email_log_unique_sent.sql` y `20261128000002_dashboard_event_stats.sql`.
 4. Opcional para demo: ejecuta `supabase/seed.sql`. Crea el producto “Reloj Atlas Steel” y la landing `/ejemplo/` publicada.
 5. En **Authentication → Providers → Email**, desactiva “Allow new users to sign up”. El panel es solo para el administrador.
 6. Crea el usuario administrador en **Authentication → Users → Add user** (email + contraseña).
@@ -76,7 +76,7 @@ El correo se envía a `settings.notification_email`. Si está vacío, la funció
 2. En Cloudflare Pages, conecta el repo.
 3. Build command: `npm run build`
 4. Build output directory: `out`
-5. Variable de build: `NODE_VERSION=24` (o la versión que uses localmente).
+5. Variable de build: `NODE_VERSION=22`.
 6. Agrega las variables de `docs/ENV_VARS.md` en **Settings → Environment variables**. Marca como secretas las que correspondan.
 
 ### Opción B · Wrangler

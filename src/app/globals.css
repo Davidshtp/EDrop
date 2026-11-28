@@ -73,12 +73,30 @@
     scroll-behavior: smooth;
   }
 
+  html,
   body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    position: relative;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv01";
     text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+    touch-action: pan-x pan-y;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
   }
 
   ::selection {

@@ -1,0 +1,9 @@
+{
+  "generatedAt": "2026-11-27T19:25:19.215Z",
+  "landings": [
+    {
+      "slug": "ejemplo",
+      "configPath": "src/app/(public)/ejemplo/page.tsx"
+    }
+  ]
+}

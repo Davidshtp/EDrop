@@ -1,0 +1,44 @@
+# Contrato de landing · EDrop
+
+Landing = una página estática por producto, servida en `/<slug>/`. Los datos viven en Supabase; el código solo los consume.
+
+## Archivos
+```
+src/app/(public)/<slug>/page.tsx     // "use client" (carga datos en vivo)
+src/app/(public)/<slug>/layout.tsx   // servidor, metadata opcional
+```
+
+- `<slug>` debe coincidir con `landings.slug` en la base de datos.
+- `page.tsx` es cliente porque usa `getLandingBySlug` desde el navegador.
+- `metadata` solo se exporta desde `layout.tsx` (Next.js lo rechaza en cliente).
+- El diseño es libre: no hay plantilla ni `config.ts`.
+
+## Datos de entrada
+El panel copia un JSON de handoff (`src/lib/product-json.ts`):
+
+```json
+{
+  "schemaVersion": "1.0",
+  "product": {
+    "id": "uuid",
+    "name": "Reloj Atlas Steel",
+    "slug": "reloj-atlas-steel",
+    "description": "…",
+    "priceCop": 89900,
+    "compareAtPriceCop": 129900,
+    "images": [{ "url": "https://…", "alt": "…" }],
+    "videos": [{ "url": "https://…", "alt": "…" }]
+  },
+  "landing": { "slug": "reloj-atlas-steel", "published": false, "route": "/reloj-atlas-steel/" },
+  "orderFields": ["firstName", "lastName", "phone", "city", "department", "address", "complement"],
+  "contract": "docs/LANDING_SPEC.md"
+}
+```
+
+## Reglas
+- No duplicar datos del producto en el código: leerlos de Supabase.
+- Usar `OrderForm` (`src/components/landing/order-form.tsx`) para el pedido; no crear otro flujo.
+- Tracking con `trackLandingEvent` (`page_view`, `form_start`); `form_submit` lo registra el servidor.
+- Responsive 320–1920, mobile-first, foco visible, `prefers-reduced-motion`.
+- No exponer claves privadas; el pedido se crea vía `POST /api/orders`.
+- Verificar con `npm run typecheck`, `npm run typecheck:functions`, `npm run build`.

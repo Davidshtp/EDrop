@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ZoomGuard } from "@/components/zoom-guard";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,7 +27,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        <ZoomGuard />
+        {children}
+      </body>
     </html>
   );
 }

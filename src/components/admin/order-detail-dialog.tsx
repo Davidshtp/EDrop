@@ -83,7 +83,7 @@ Confirmamos tu pedido con estos datos:
 • Total: ${total}
 • Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir)
 
-¿Está toda la información correcta? Si estás de acuerdo con el precio (${total}), las unidades (${order.quantity}) y el pago contraentrega, responde "CONFIRMO" y despachamos de inmediato.`,
+¿Está toda la información correcta? Confirma el producto${order.product_variant_name_snapshot ? ` y la variante (${order.product_variant_name_snapshot})` : ""}, las unidades (${order.quantity}), el precio (${total}) y el pago contraentrega. Responde "CONFIRMO" para continuar con el despacho.`,
   );
   const whatsappHref = `https://wa.me/57${order.customer_phone.replace(/\D/g, "")}?text=${whatsappMessage}`;
 

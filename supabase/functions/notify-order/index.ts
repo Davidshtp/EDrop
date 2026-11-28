@@ -54,8 +54,8 @@ Deno.serve(async (request) => {
     return json({ error: "Invalid JSON" }, 400);
   }
 
-  const order = payload.record;
-  if (!order?.id || !order.order_number) {
+  const webhookOrder = payload.record;
+  if (!webhookOrder?.id) {
     return json({ error: "Missing order record" }, 400);
   }
 
@@ -71,6 +71,18 @@ Deno.serve(async (request) => {
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false },
   });
+
+  // Always use the persisted snapshot, including when the webhook omitted fields.
+  const { data: storedOrder, error: orderError } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("id", webhookOrder.id)
+    .maybeSingle();
+  if (orderError || !storedOrder) {
+    console.error("order lookup failed", orderError);
+    return json({ error: "Could not load saved order" }, 503);
+  }
+  const order = storedOrder as OrderRecord;
 
   const { data: existing } = await supabase
     .from("email_log")
@@ -101,7 +113,7 @@ Deno.serve(async (request) => {
 
   const brand = settings?.brand_name?.trim() || "EDrop";
   const whatsappNumber = settings?.whatsapp_number?.trim() || "";
-  const subject = `Nuevo pedido ${order.order_number} · ${order.product_name_snapshot}`;
+  const subject = `Nuevo pedido ${order.order_number} · ${order.product_name_snapshot}${order.product_variant_name_snapshot ? ` · ${order.product_variant_name_snapshot}` : ""}`;
 
   let imageUrl: string | null = null;
   if (order.product_id) {
@@ -208,7 +220,7 @@ Confirmamos tu pedido con estos datos:
 • Total: ${total}
 • Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir)
 
-¿Está toda la información correcta? Si estás de acuerdo con el precio (${total}), las unidades (${order.quantity}) y el pago contraentrega, responde "CONFIRMO" y despachamos de inmediato.`;
+¿Está toda la información correcta? Confirma el producto${order.product_variant_name_snapshot ? ` y la variante (${order.product_variant_name_snapshot})` : ""}, las unidades (${order.quantity}), el precio (${total}) y el pago contraentrega. Responde "CONFIRMO" para continuar con el despacho.`;
   const whatsapp = `https://wa.me/57${phoneDigits}?text=${encodeURIComponent(
     whatsappMessage,
   )}`;
@@ -359,7 +371,7 @@ function buildText(
     "Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir).",
     whatsappNumber ? `WhatsApp del negocio: ${whatsappNumber}` : "",
     "",
-    `¿Está toda la información correcta? Si confirmas el precio (${total}), las unidades (${order.quantity}) y el pago contraentrega, responde "CONFIRMO" y despachamos de inmediato.`,
+    `¿Está toda la información correcta? Confirma el producto${order.product_variant_name_snapshot ? ` y la variante (${order.product_variant_name_snapshot})` : ""}, las unidades (${order.quantity}), el precio (${total}) y el pago contraentrega. Responde "CONFIRMO" para continuar con el despacho.`,
   ].join("\n");
 }
 

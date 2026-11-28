@@ -78,7 +78,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     const orderResponse = await supabaseRest(
       env,
-      "orders?select=id,order_number,product_variant_name_snapshot",
+      "orders?select=id,order_number,product_name_snapshot,product_variant_name_snapshot,quantity,total_cop",
       {
         method: "POST",
         headers: { Prefer: "return=representation" },
@@ -119,6 +119,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       id: string;
       order_number: string;
       product_variant_name_snapshot: string | null;
+      product_name_snapshot: string;
+      quantity: number;
+      total_cop: number;
     }[];
     const order = inserted[0];
 
@@ -163,7 +166,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       console.error("form_submit event failed", await eventResponse.text());
     }
 
-    return jsonResponse({ orderNumber: order.order_number, variantName: order.product_variant_name_snapshot }, 201);
+    return jsonResponse({
+      orderNumber: order.order_number,
+      variantName: order.product_variant_name_snapshot,
+      summary: {
+        productName: order.product_name_snapshot,
+        variantName: order.product_variant_name_snapshot,
+        quantity: order.quantity,
+        totalCop: order.total_cop,
+      },
+    }, 201);
   } catch (error) {
     console.error("order error", error);
     return jsonResponse(

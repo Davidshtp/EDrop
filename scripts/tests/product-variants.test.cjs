@@ -65,7 +65,7 @@ async function requestOrder(variants, input = {}, insertError) {
       const order = JSON.parse(init.body);
       inserts.push(order);
       if (insertError) return Response.json(insertError, { status: 400 });
-      return Response.json([{ id: 'order', order_number: 'ED-TEST', product_variant_name_snapshot: order.product_variant_name_snapshot }], { status: 201 });
+      return Response.json([{ ...order, id: 'order', order_number: 'ED-TEST' }], { status: 201 });
     }
     if (route.endsWith('/rest/v1/landing_events')) return new Response(null, { status: 201 });
     throw new Error(`Unexpected request: ${route}`);
@@ -88,6 +88,7 @@ test('API snapshots catalog variant name, ignores forged prices/names, preserves
   assert.equal(result.inserts[0].product_variant_id, black.id);
   assert.equal(result.inserts[0].product_variant_name_snapshot, 'Negro / M');
   assert.equal(result.inserts[0].total_cop, 100000);
+  assert.deepEqual(result.body.summary, { productName: 'Camiseta', variantName: 'Negro / M', quantity: 2, totalCop: 100000 });
 });
 
 test('API does not create orders for missing, removed or unavailable variants', async () => {
@@ -108,6 +109,65 @@ test('API creates ordinary orders for products without variants', async () => {
   assert.equal(result.status, 201);
   assert.equal(result.inserts[0].product_variant_id, null);
   assert.equal(result.inserts[0].product_variant_name_snapshot, null);
+  assert.equal(result.body.summary.variantName, null);
+});
+
+test('email webhook reloads saved order and includes its variant in subject, body and WhatsApp', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../supabase/functions/notify-order/index.ts'), 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const saved = {
+    id: 'order', product_id: 'product', order_number: 'ED-TEST', product_name_snapshot: 'Parlante',
+    product_variant_name_snapshot: 'Rojo', product_price_snapshot: 129900, quantity: 1, total_cop: 129900,
+    customer_first_name: 'Cliente', customer_last_name: 'Prueba', customer_phone: '3001234567',
+    customer_address: 'Calle de prueba', customer_city: 'Bogotá', customer_department: 'Bogotá D.C.',
+    created_at: '2026-11-28T12:00:00Z',
+  };
+  let handler;
+  let email;
+  let failLookup = false;
+  const supabase = {
+    from(table) {
+      const query = {
+        select() { return query; }, eq() { return query; }, limit() { return query; },
+        async maybeSingle() {
+          if (table === 'orders') return failLookup ? { data: null, error: { message: 'offline' } } : { data: saved };
+          if (table === 'settings') return { data: { notification_email: 'test@example.invalid', brand_name: 'EDrop' } };
+          if (table === 'products') return { data: { images: [], variants: [{ name: 'Renamed later' }] } };
+          if (table === 'email_log') return { data: null };
+          throw Error(`Unexpected table ${table}`);
+        },
+        async insert() { return { error: null }; },
+      };
+      return query;
+    },
+  };
+  const context = {
+    exports: {}, require: () => ({ createClient: () => supabase }), Response, console,
+    Deno: { serve(fn) { handler = fn; }, env: { get(name) { return name === 'WEBHOOK_SECRET' ? undefined : 'test-only'; } } },
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://api.resend.com/emails');
+      email = JSON.parse(options.body);
+      return Response.json({ id: 'test-only' });
+    },
+  };
+  vm.runInNewContext(compiled, context);
+  const request = () => new Request('https://test.invalid/notify-order', {
+    method: 'POST', body: JSON.stringify({ record: { id: 'order', product_variant_name_snapshot: 'Wrong webhook value' } }),
+  });
+  assert.equal((await handler(request())).status, 200);
+  assert.ok(email.subject.includes('Rojo'));
+  assert.ok(email.html.includes('Variante: Rojo'));
+  assert.ok(email.text.includes('Variante: Rojo'));
+  assert.ok(email.html.includes(encodeURIComponent('• Variante: Rojo')));
+  assert.ok(email.html.includes(encodeURIComponent('la variante (Rojo)')));
+  assert.ok(!JSON.stringify(email).includes('Wrong webhook value'));
+  assert.ok(!JSON.stringify(email).includes('Renamed later'));
+  failLookup = true;
+  email = null;
+  assert.equal((await handler(request())).status, 503);
+  assert.equal(email, null);
 });
 
 test('API surfaces transactional catalog changes as a recoverable selection error', async () => {

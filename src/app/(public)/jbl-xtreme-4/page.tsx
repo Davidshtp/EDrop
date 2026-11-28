@@ -18,6 +18,7 @@ export default function Page() {
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState(0);
+  const [selectedVariantName, setSelectedVariantName] = useState<string | null>(null);
   const [orderVisible, setOrderVisible] = useState(false);
   const tracked = useRef(false);
   const orderRef = useRef<HTMLElement>(null);
@@ -144,9 +145,9 @@ export default function Page() {
           <li><Truck aria-hidden="true" /><div><strong>Recíbelo en tu puerta</strong><p>Envío sin costo a toda Colombia. Entrega estimada de 3–4 días desde la confirmación, según destino y operación de la transportadora.</p></div></li>
           <li><Wallet aria-hidden="true" /><div><strong>Paga al recibir</strong><p>Ten listo el valor de tu pedido para la entrega.</p></div></li>
         </ol>
-        <div className={styles.orderSummary}><AudioLines size={32} aria-hidden="true" /><div><strong>{product.name}</strong><span>1 unidad · {formatCOP(product.price_cop)} · Envío $0</span></div></div>
+        <div className={styles.orderSummary}><AudioLines size={32} aria-hidden="true" /><div><strong>{product.name}</strong>{(product.variants ?? []).length > 0 && <span aria-live="polite">Variante: <b>{selectedVariantName ?? "Elige una opción en el formulario"}</b></span>}<span>1 unidad · {formatCOP(product.price_cop)} · Envío $0</span></div></div>
       </div>
-      <div className={styles.form}><OrderForm product={product} landingSlug={SLUG} ctaLabel="Confirmar pedido" /></div>
+      <div className={styles.form}><OrderForm product={product} landingSlug={SLUG} ctaLabel="Confirmar pedido" onVariantChange={setSelectedVariantName} /></div>
     </section>
 
     <section className={styles.faq} aria-labelledby="faq-title"><h2 id="faq-title">Todo claro.<br />Ahora sí, dale play.</h2><div>

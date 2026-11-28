@@ -1,4 +1,13 @@
 .shell { font-family: Arial, Helvetica, sans-serif; }
+.summary { margin-top: 20px; padding: 18px; border: 1px solid #e2e2dc; border-radius: 14px; background: #f7f7f4; color: #23231f; font-family: Arial, Helvetica, sans-serif; text-align: left; }
+.summary h4 { margin: 0 0 14px; font-size: 1rem; font-weight: 700; }
+.summary dl { margin: 0; font-size: .875rem; }
+.summary dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; padding: 7px 0; align-items: baseline; }
+.summary dt { color: #63635e; }
+.summary dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.summary .variantRow dd { font-weight: 800; }
+.summary .totalRow { margin-top: 10px; padding-top: 16px; border-top: 1px solid #deded8; }
+.summary .totalRow dd { font-size: 1.125rem; font-weight: 800; }
 .shell form { padding: 24px; }
 .shell form > * + * { margin-top: 20px; }
 .shell label[data-slot="label"] { margin-bottom: 8px; font-family: inherit; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #44443e; }

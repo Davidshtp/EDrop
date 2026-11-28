@@ -12,6 +12,7 @@ Para una instalación existente, ejecuta `supabase/migrations/20261128000003_pro
 - Desmarca una opción para agotarla. Si todas están agotadas, se bloquean los pedidos; sin filas, el producto no requiere selección.
 - La variante se valida en el formulario, la API y al insertar en PostgreSQL. Los pedidos guardan el nombre de la variante al comprar, aunque luego se cambie o elimine.
 - El detalle/listado del pedido, correo y enlaces de WhatsApp incluyen esa selección. Los pedidos antiguos no muestran una variante inventada.
+- El formulario muestra un resumen antes de enviar y usa el resumen guardado que devuelve la API al confirmar. `notify-order` vuelve a consultar el pedido por ID para obtener su variante histórica, incluso si el webhook no incluye ese campo. Para actualizar correos y el botón de WhatsApp del correo, hay que volver a desplegar la Edge Function; desplegar Pages por sí solo no la actualiza.
 - El JSON de handoff incluye `product.variants` y `variantId` cuando corresponde. Las landings que usan `OrderForm` reciben el selector automáticamente.
 
 Verificación después del despliegue: crea un producto con dos variantes, pide cada una desde su landing y revisa el pedido y el correo. Agota una y confirma que no se puede pedir. Repite con un producto sin variantes.

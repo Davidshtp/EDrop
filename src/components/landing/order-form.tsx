@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Turnstile } from "@/components/landing/turnstile";
@@ -51,11 +51,13 @@ interface OrderFormProps {
   product: Product;
   landingSlug: string;
   ctaLabel?: string;
+  onVariantChange?: (name: string | null) => void;
 }
 
 interface SuccessState {
   orderNumber: string;
   variantName?: string | null;
+  summary?: { productName: string; variantName: string | null; quantity: number; totalCop: number };
 }
 
 const DEFAULT_VALUES: OrderFormInput = {
@@ -69,7 +71,7 @@ const DEFAULT_VALUES: OrderFormInput = {
   variantId: "",
 };
 
-export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
+export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: OrderFormProps) {
   const variants = product.variants ?? [];
   const soldOut = variants.length > 0 && !variants.some(variant => variant.available);
   const form = useForm<OrderFormInput>({
@@ -93,6 +95,23 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
   const selectedVariant = variants.find(variant => variant.id === variantId && variant.available);
   const colorVariants = variants.length > 0 && variants.every(variant => colorSwatch(variant.name));
   const municipalities = municipalitiesFor(department);
+  const summaryVariantName = success ? success.summary?.variantName ?? success.variantName ?? null : selectedVariant?.name ?? null;
+
+  useEffect(() => {
+    onVariantChange?.(summaryVariantName);
+  }, [onVariantChange, summaryVariantName]);
+
+  const orderSummary = (
+    <section className={formStyles.summary} aria-label="Resumen del pedido">
+      <h4>Resumen del pedido</h4>
+      <dl>
+        <div><dt>Producto</dt><dd>{success?.summary?.productName ?? product.name}</dd></div>
+        {(variants.length > 0 || summaryVariantName) && <div className={formStyles.variantRow}><dt>Variante</dt><dd aria-live="polite">{summaryVariantName ?? (success ? "Sin variante registrada" : "Selecciona una opción arriba")}</dd></div>}
+        <div><dt>Cantidad</dt><dd>{success?.summary?.quantity ?? 1} unidad(es)</dd></div>
+        <div className={formStyles.totalRow}><dt>Total contraentrega</dt><dd>{formatCOP(success?.summary?.totalCop ?? product.price_cop)}</dd></div>
+      </dl>
+    </section>
+  );
 
   function markStarted() {
     if (startedRef.current) return;
@@ -129,7 +148,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
       });
 
       const payload = (await response.json().catch(() => null)) as
-        | { orderNumber?: string; error?: string; field?: string; variantName?: string | null }
+        | { orderNumber?: string; error?: string; field?: string; variantName?: string | null; summary?: SuccessState["summary"] }
         | null;
 
       if (!response.ok || !payload?.orderNumber) {
@@ -141,7 +160,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
         );
       }
 
-      setSuccess({ orderNumber: payload.orderNumber, variantName: payload.variantName });
+      setSuccess({ orderNumber: payload.orderNumber, variantName: payload.variantName, summary: payload.summary });
       form.reset(DEFAULT_VALUES);
       setTurnstileToken(null);
       setTurnstileKey((value) => value + 1);
@@ -163,7 +182,7 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
         <h3 className="mt-5 font-display text-2xl tracking-tight">
           Pedido recibido
         </h3>
-        {success.variantName && <p className="mt-3 text-sm font-semibold">Variante: {success.variantName}</p>}
+        {orderSummary}
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Tu número de pedido es{" "}
           <span className="font-mono font-semibold text-ink">
@@ -357,6 +376,8 @@ export function OrderForm({ product, landingSlug, ctaLabel }: OrderFormProps) {
             onChange={(event) => setHoneypot(event.target.value)}
           />
         </div>
+
+        {orderSummary}
 
         {turnstileSiteKey ? (
           <Turnstile

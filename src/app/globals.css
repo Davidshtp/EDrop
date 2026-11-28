@@ -111,6 +111,15 @@
   }
 }
 
+/* Keep landing controls at 16px before focus to prevent mobile input zoom.
+   Outside layers so Tailwind text-sm utilities cannot override this rule.
+   Coarse pointers also cover phones in landscape and touch tablets. */
+@media (max-width: 767px), (any-pointer: coarse) {
+  [data-landing-page] :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+
 @layer utilities {
   .font-display {
     font-family: var(--font-display);

@@ -22,6 +22,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { COLOMBIA_DEPARTMENTS } from "@/lib/constants";
 import { municipalitiesFor } from "@/lib/municipalities";
+import { trackMetaPurchase } from "@/lib/meta-pixel";
 import { orderFormSchema, type OrderFormInput } from "@/lib/schemas";
 import {
   getSessionId,
@@ -161,6 +162,14 @@ export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: O
       }
 
       setSuccess({ orderNumber: payload.orderNumber, variantName: payload.variantName, summary: payload.summary });
+      if (payload.summary) {
+        trackMetaPurchase({
+          orderNumber: payload.orderNumber,
+          totalCop: payload.summary.totalCop,
+          quantity: payload.summary.quantity,
+          productId: product.id,
+        });
+      }
       form.reset(DEFAULT_VALUES);
       setTurnstileToken(null);
       setTurnstileKey((value) => value + 1);

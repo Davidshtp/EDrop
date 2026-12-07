@@ -13,6 +13,11 @@ Se copian a `.env.local` para desarrollo y se configuran en Cloudflare Pages com
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Anon public key. Es pública, protegida por RLS. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | No | Site key de Turnstile. Si falta, el widget no se muestra. |
 
+El píxel de Meta se activa con `NEXT_PUBLIC_META_PIXEL_ID` (ID numérico público, opcional)
+en `.env.local` y en las variables de **build** de Cloudflare Pages. Requiere reconstruir
+y desplegar para aplicar cambios. Sin ID válido no carga ni envía eventos.
+Ver [configuración y pruebas de Meta](META_PIXEL.md).
+
 ## Pages Functions · runtime
 
 Se copian a `.dev.vars` para `wrangler pages dev` y se configuran en Cloudflare Pages como variables de entorno (secretas cuando aplique).

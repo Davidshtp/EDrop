@@ -15,6 +15,7 @@ require.extensions['.ts'] = (module, filename) => {
 };
 
 const { productVariantsSchema, resolveOrderVariant } = require('../../src/lib/variants.ts');
+const { DRONE_E88_PRO_MAX_OFFERS, DRONE_E88_PRO_MAX_SLUG, getOrderPricing } = require('../../src/lib/order-pricing.ts');
 const { createOrderSchema } = require('../../src/lib/schemas.ts');
 const { onRequestPost } = require('../../functions/api/orders.ts');
 const black = { id: '11111111-1111-4111-8111-111111111111', name: 'Negro / M', available: true };
@@ -51,6 +52,21 @@ test('request schema keeps old clients working and rejects malformed variant IDs
   assert.equal(createOrderSchema.safeParse(form).success, true);
   assert.equal(createOrderSchema.safeParse({ ...form, variantId: '' }).success, true);
   assert.equal(createOrderSchema.safeParse({ ...form, variantId: 'invalid' }).success, false);
+});
+
+test('quantity offers use fixed totals and reject unsupported drone quantities', () => {
+  assert.deepEqual(DRONE_E88_PRO_MAX_OFFERS, [
+    { quantity: 1, totalCop: 149900 },
+    { quantity: 2, totalCop: 239900 },
+    { quantity: 3, totalCop: 329900 },
+  ]);
+  assert.deepEqual(getOrderPricing(DRONE_E88_PRO_MAX_SLUG, 149000, 2), {
+    unitPriceCop: 149900, totalCop: 239900,
+  });
+  assert.equal(getOrderPricing(DRONE_E88_PRO_MAX_SLUG, 149000, 4), null);
+  assert.deepEqual(getOrderPricing('another-product', 50000, 2), {
+    unitPriceCop: 50000, totalCop: 100000,
+  });
 });
 
 async function requestOrder(variants, input = {}, insertError) {
@@ -110,6 +126,22 @@ test('API creates ordinary orders for products without variants', async () => {
   assert.equal(result.inserts[0].product_variant_id, null);
   assert.equal(result.inserts[0].product_variant_name_snapshot, null);
   assert.equal(result.body.summary.variantName, null);
+});
+
+test('API applies server-calculated drone bundle totals and rejects unsupported quantities', async () => {
+  for (const [quantity, totalCop] of [[2, 239900], [3, 329900]]) {
+    const result = await requestOrder([], { landingSlug: DRONE_E88_PRO_MAX_SLUG, quantity });
+    assert.equal(result.status, 201);
+    assert.equal(result.inserts[0].product_price_snapshot, 149900);
+    assert.equal(result.inserts[0].total_cop, totalCop);
+    assert.deepEqual(result.body.summary, {
+      productName: 'Camiseta', variantName: null, quantity, totalCop,
+    });
+  }
+
+  const invalid = await requestOrder([], { landingSlug: DRONE_E88_PRO_MAX_SLUG, quantity: 4 });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.inserts.length, 0);
 });
 
 test('email webhook reloads saved order and includes its variant in subject, body and WhatsApp', async () => {
@@ -198,4 +230,30 @@ test('notifications preserve the historic variant, escape HTML and include it in
   delete order.product_variant_name_snapshot;
   assert.ok(!context.exports.buildText(order, 'EDrop', '').includes('Variante:'));
   assert.ok(!context.exports.buildHtml(order, 'EDrop', null, '').includes('Variante:'));
+});
+
+test('discounted bundle notification shows the server-calculated total and savings', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../supabase/functions/notify-order/index.ts'), 'utf8');
+  const compiled = ts.transpileModule(source + '\nexport { buildHtml, buildText };', {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const context = { exports: {}, require: () => ({}), Deno: { serve() {} }, console };
+  vm.runInNewContext(compiled, context);
+  const order = {
+    order_number: 'ED-BUNDLE', product_name_snapshot: 'Drone W8 Pro Max',
+    product_variant_name_snapshot: null, product_price_snapshot: 149900,
+    quantity: 2, total_cop: 239900, customer_first_name: 'Cliente',
+    customer_last_name: 'Prueba', customer_phone: '3001234567',
+    customer_address: 'Calle de prueba', customer_city: 'Bogotá',
+    customer_department: 'Bogotá D.C.', created_at: '2026-11-28T12:00:00Z',
+  };
+  const html = context.exports.buildHtml(order, 'EDrop', null, '');
+  const text = context.exports.buildText(order, 'EDrop', '');
+  const formattedTotal = new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', maximumFractionDigits: 0,
+  }).format(239900);
+  assert.ok(html.includes('Ahorro por oferta:'));
+  assert.ok(html.includes(formattedTotal));
+  assert.ok(text.includes('Ahorro por oferta:'));
+  assert.ok(text.includes(formattedTotal));
 });

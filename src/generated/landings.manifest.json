@@ -1,6 +1,10 @@
 {
-  "generatedAt": "2026-12-07T15:54:50.879Z",
+  "generatedAt": "2026-12-08T19:39:06.151Z",
   "landings": [
+    {
+      "slug": "drone-e88-pro-max-dual-camara-4k",
+      "configPath": "src/app/(public)/drone-e88-pro-max-dual-camara-4k/page.tsx"
+    },
     {
       "slug": "jbl-xtreme-4",
       "configPath": "src/app/(public)/jbl-xtreme-4/page.tsx"

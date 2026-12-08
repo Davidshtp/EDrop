@@ -40,6 +40,7 @@ El panel copia un JSON de handoff (`src/lib/product-json.ts`):
 - Usar `OrderForm` (`src/components/landing/order-form.tsx`) para el pedido; no crear otro flujo.
 - `product.variants` contiene opciones `{id, name, available}`. `OrderForm` exige elegir `variantId` si hay variantes, marca las agotadas y bloquea el envío si no queda ninguna disponible. Sin variantes, el flujo es el habitual. No duplicar las opciones en el código de la landing.
 - Tracking con `trackLandingEvent` (`page_view`, `form_start`); `form_submit` lo registra el servidor.
+- Las ofertas por cantidad se declaran en `src/lib/order-pricing.ts`; el servidor valida la cantidad y calcula el total antes de guardar el pedido. No confiar en precios enviados por el cliente.
 - Responsive 320–1920, mobile-first, foco visible, `prefers-reduced-motion`.
 - No exponer claves privadas; el pedido se crea vía `POST /api/orders`.
 - Verificar con `npm run typecheck`, `npm run typecheck:functions`, `npm run build`.

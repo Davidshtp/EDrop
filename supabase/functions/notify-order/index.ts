@@ -202,7 +202,12 @@ function buildHtml(
   const name = `${order.customer_first_name} ${order.customer_last_name}`;
   const total = formatCop(order.total_cop);
   const unit = formatCop(order.product_price_snapshot);
-  const lineTotal = formatCop(order.product_price_snapshot * order.quantity);
+  const regularLineTotalCop = order.product_price_snapshot * order.quantity;
+  const savingsCop = Math.max(regularLineTotalCop - order.total_cop, 0);
+  const lineTotal = formatCop(order.total_cop);
+  const savingsLine = savingsCop > 0
+    ? `• Ahorro por oferta: ${formatCop(savingsCop)}\n`
+    : "";
   const address = `${order.customer_address}${
     order.customer_complement ? `, ${order.customer_complement}` : ""
   }`;
@@ -217,7 +222,7 @@ Confirmamos tu pedido con estos datos:
 • Ciudad: ${cityLine}
 • Producto: ${order.product_name_snapshot}${order.product_variant_name_snapshot ? `\n• Variante: ${order.product_variant_name_snapshot}` : ""}
 • Cantidad: ${order.quantity} unidad(es)
-• Total: ${total}
+${savingsLine}• Total: ${total}
 • Pago: TOTALMENTE CONTRAENTREGA (pagas al recibir)
 
 ¿Está toda la información correcta? Confirma el producto${order.product_variant_name_snapshot ? ` y la variante (${order.product_variant_name_snapshot})` : ""}, las unidades (${order.quantity}), el precio (${total}) y el pago contraentrega. Responde "CONFIRMO" para continuar con el despacho.`;
@@ -250,6 +255,7 @@ Confirmamos tu pedido con estos datos:
           <p style="margin:6px 0 0;font-size:13px;color:#6b6b6b;">Cantidad: ${order.quantity}</p>
           ${order.product_variant_name_snapshot ? `<p style="margin:6px 0 0;font-size:13px;font-weight:700;color:#0a0a0a;">Variante: ${escapeHtml(order.product_variant_name_snapshot)}</p>` : ""}
           <p style="margin:4px 0 0;font-size:13px;color:#6b6b6b;">${unit} c/u</p>
+          ${savingsCop > 0 ? `<p style="margin:4px 0 0;font-size:13px;color:#6b6b6b;">Ahorro por oferta: ${formatCop(savingsCop)}</p>` : ""}
         </td>
         <td valign="bottom" align="right" style="padding:0;font-family:Arial,Helvetica,sans-serif;">
           <p style="margin:0;font-size:15px;font-weight:700;color:#0a0a0a;">${lineTotal}</p>
@@ -356,11 +362,16 @@ function buildText(
   whatsappNumber: string,
 ): string {
   const total = formatCop(order.total_cop);
+  const savingsCop = Math.max(
+    order.product_price_snapshot * order.quantity - order.total_cop,
+    0,
+  );
   return [
     `${brand} · Nuevo pedido ${order.order_number}`,
     `Producto: ${order.product_name_snapshot}`,
     ...(order.product_variant_name_snapshot ? [`Variante: ${order.product_variant_name_snapshot}`] : []),
     `Cantidad: ${order.quantity} unidad(es)`,
+    ...(savingsCop > 0 ? [`Ahorro por oferta: ${formatCop(savingsCop)}`] : []),
     `Cliente: ${order.customer_first_name} ${order.customer_last_name}`,
     `Celular: ${order.customer_phone}`,
     `Dirección: ${order.customer_address}${

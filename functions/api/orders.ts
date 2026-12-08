@@ -1,4 +1,5 @@
 import { createOrderSchema } from "../../src/lib/schemas";
+import { getOrderPricing } from "../../src/lib/order-pricing";
 import { resolveOrderVariant } from "../../src/lib/variants";
 import {
   deviceFromUserAgent,
@@ -74,7 +75,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     const quantity = values.quantity ?? 1;
-    const total = landing.product.price_cop * quantity;
+    const pricing = getOrderPricing(
+      values.landingSlug,
+      landing.product.price_cop,
+      quantity,
+    );
+    if (!pricing) {
+      return jsonResponse({ error: "Selecciona una oferta disponible." }, 400);
+    }
 
     const orderResponse = await supabaseRest(
       env,
@@ -93,11 +101,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           customer_address: values.address,
           customer_complement: values.complement?.trim() || null,
           product_name_snapshot: landing.product.name,
-          product_price_snapshot: landing.product.price_cop,
+          product_price_snapshot: pricing.unitPriceCop,
           product_variant_id: selection.variant?.id ?? null,
           product_variant_name_snapshot: selection.variant?.name ?? null,
           quantity,
-          total_cop: total,
+          total_cop: pricing.totalCop,
           status: "pending",
         }),
       },

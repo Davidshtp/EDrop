@@ -52,6 +52,8 @@ interface OrderFormProps {
   product: Product;
   landingSlug: string;
   ctaLabel?: string;
+  quantity?: number;
+  totalCop?: number;
   onVariantChange?: (name: string | null) => void;
 }
 
@@ -72,8 +74,9 @@ const DEFAULT_VALUES: OrderFormInput = {
   variantId: "",
 };
 
-export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: OrderFormProps) {
+export function OrderForm({ product, landingSlug, ctaLabel, quantity = 1, totalCop, onVariantChange }: OrderFormProps) {
   const variants = product.variants ?? [];
+  const displayedTotalCop = totalCop ?? product.price_cop * quantity;
   const soldOut = variants.length > 0 && !variants.some(variant => variant.available);
   const form = useForm<OrderFormInput>({
     resolver: zodResolver(orderFormSchema.superRefine((values, context) => {
@@ -108,8 +111,8 @@ export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: O
       <dl>
         <div><dt>Producto</dt><dd>{success?.summary?.productName ?? product.name}</dd></div>
         {(variants.length > 0 || summaryVariantName) && <div className={formStyles.variantRow}><dt>Variante</dt><dd aria-live="polite">{summaryVariantName ?? (success ? "Sin variante registrada" : "Selecciona una opción arriba")}</dd></div>}
-        <div><dt>Cantidad</dt><dd>{success?.summary?.quantity ?? 1} unidad(es)</dd></div>
-        <div className={formStyles.totalRow}><dt>Total contraentrega</dt><dd>{formatCOP(success?.summary?.totalCop ?? product.price_cop)}</dd></div>
+        <div><dt>Cantidad</dt><dd>{success?.summary?.quantity ?? quantity} unidad(es)</dd></div>
+        <div className={formStyles.totalRow}><dt>Total contraentrega</dt><dd>{formatCOP(success?.summary?.totalCop ?? displayedTotalCop)}</dd></div>
       </dl>
     </section>
   );
@@ -140,7 +143,7 @@ export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: O
         body: JSON.stringify({
           ...values,
           landingSlug,
-          quantity: 1,
+          quantity,
           turnstileToken: turnstileToken ?? undefined,
           sessionId: getSessionId(),
           utm: getUtmParams(),
@@ -235,7 +238,7 @@ export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: O
               Total
             </p>
             <p className="text-2xl font-bold tracking-tight text-lime">
-              {formatCOP(product.price_cop)}
+              {formatCOP(displayedTotalCop)}
             </p>
           </div>
         </div>
@@ -415,7 +418,7 @@ export function OrderForm({ product, landingSlug, ctaLabel, onVariantChange }: O
             </>
           ) : (
             <>
-              {soldOut ? "Sin variantes disponibles" : `${ctaLabel ?? "Pedir contraentrega"} · ${formatCOP(product.price_cop)}`}
+              {soldOut ? "Sin variantes disponibles" : `${ctaLabel ?? "Pedir contraentrega"} · ${formatCOP(displayedTotalCop)}`}
               <ArrowRight className="size-4" />
             </>
           )}

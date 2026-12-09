@@ -16,6 +16,21 @@ require.extensions['.ts'] = (module, filename) => {
 
 const { productVariantsSchema, resolveOrderVariant } = require('../../src/lib/variants.ts');
 const { DRONE_E88_PRO_MAX_OFFERS, DRONE_E88_PRO_MAX_SLUG, getOrderPricing } = require('../../src/lib/order-pricing.ts');
+const { KOJIC_S10_SLUG } = require('../../src/lib/order-pricing.ts');
+
+test('Kojic API calculates all bundle totals and ignores client prices', async () => {
+  for (const [quantity, totalCop] of [[1, 69900], [2, 79900], [3, 99900]]) {
+    const result = await requestOrder([], { landingSlug: KOJIC_S10_SLUG, quantity, totalCop: 1, price_cop: 1 });
+    assert.equal(result.status, 201);
+    assert.equal(result.body.summary.totalCop, totalCop);
+    assert.equal(result.body.summary.quantity, quantity);
+  }
+  const invalid = await requestOrder([], { landingSlug: KOJIC_S10_SLUG, quantity: 4 });
+  assert.equal(invalid.status, 400);
+  for (const quantity of [0, -1, 1.5, 4, NaN]) {
+    assert.equal(getOrderPricing(KOJIC_S10_SLUG, 69900, quantity), null);
+  }
+});
 const { createOrderSchema } = require('../../src/lib/schemas.ts');
 const { onRequestPost } = require('../../functions/api/orders.ts');
 const black = { id: '11111111-1111-4111-8111-111111111111', name: 'Negro / M', available: true };
@@ -256,4 +271,19 @@ test('discounted bundle notification shows the server-calculated total and savin
   assert.ok(html.includes(formattedTotal));
   assert.ok(text.includes('Ahorro por oferta:'));
   assert.ok(text.includes(formattedTotal));
+  const currency = value => new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', maximumFractionDigits: 0,
+  }).format(value);
+  for (const [quantity, total, unit] of [[1, 69900, 69900], [2, 79900, 39950], [3, 99900, 33300]]) {
+    const kojic = { ...order, product_name_snapshot: 'Jabon Kojic S10', product_price_snapshot: 69900, quantity, total_cop: total };
+    const bundleHtml = context.exports.buildHtml(kojic, 'EDrop', null, '');
+    const bundleText = context.exports.buildText(kojic, 'EDrop', '');
+    assert.ok(bundleHtml.includes(`${currency(unit)} c/u`));
+    assert.ok(bundleText.includes(`Precio por unidad: ${currency(unit)}`));
+    assert.ok(bundleHtml.includes(currency(total)));
+    if (quantity > 1) {
+      assert.ok(!bundleHtml.includes(`${currency(69900)} c/u`));
+      assert.ok(!bundleHtml.includes(currency(69900 * quantity)));
+    }
+  }
 });
